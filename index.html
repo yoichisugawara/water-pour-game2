@@ -3,30 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>究極の液体注ぎシミュレーター (全部入りプロトタイプ)</title>
+    <title>液体注ぎシミュレーター (修正版プロトタイプ)</title>
     <style>
         * { box-sizing: border-box; }
         body {
             margin: 0; padding: 0; background: #eef2f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; user-select: none; -webkit-user-select: none;
         }
-        /* 画面共通コンテナ */
         .screen {
             position: absolute; width: 100%; max-width: 420px; height: 100vh; background: #fafbfc;
             display: flex; flex-direction: column; padding: 20px; box-shadow: 0 0 20px rgba(0,0,0,0.1); transition: all 0.3s ease;
         }
-        .hidden { display: none !important; opacity: 0; pointer-events: none; }
+        .hidden { display: none !important; }
         
         /* タイトル画面 */
         #title-screen { justify-content: center; align-items: center; text-align: center; }
         h1 { font-size: 24px; color: #1a202c; margin-bottom: 5px; font-weight: 800; }
         .subtitle { font-size: 13px; color: #718096; margin-bottom: 25px; }
         
-        /* センサー診断インジケーター */
-        .sensor-panel {
-            width: 100%; background: #edf2f7; border-radius: 12px; padding: 12px 15px; margin-bottom: 25px; text-align: left;
-        }
-        .sensor-panel-title { font-size: 11px; font-weight: bold; color: #4a5568; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
+        /* センサー診断パネル */
+        .sensor-panel { width: 100%; background: #edf2f7; border-radius: 12px; padding: 12px 15px; margin-bottom: 25px; text-align: left; }
+        .sensor-panel-title { font-size: 11px; font-weight: bold; color: #4a5568; text-transform: uppercase; margin-bottom: 8px; }
         .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .sensor-item { display: flex; align-items: center; font-size: 12px; color: #2d3748; }
         .status-dot { width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; display: inline-block; }
@@ -35,48 +32,47 @@
         .status-lock { background: #e53935; box-shadow: 0 0 6px #e53935; }
         
         /* モード選択ボタン */
-        .mode-list { width: 100%; display: flex; flex-direction: column; gap: 10px; max-height: 40vh; overflow-y: auto; padding-right: 4px; }
+        .mode-list { width: 100%; display: flex; flex-direction: column; gap: 10px; max-height: 45vh; overflow-y: auto; }
         .mode-btn {
             width: 100%; padding: 14px; border: none; border-radius: 12px; background: white; color: #2d3748;
             font-size: 15px; font-weight: bold; text-align: left; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.04);
-            border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;
+            border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;
         }
         .mode-btn:active { background: #edf2f7; }
         .mode-desc { font-size: 11px; color: #718096; font-weight: normal; margin-top: 2px; }
         
         /* ゲーム画面 */
         #game-header { width: 100%; display: flex; justify-content: space-between; align-items: center; height: 40px; }
-        .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: #edf2f7; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: #edf2f7; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; }
         #game-title { font-weight: bold; color: #2d3748; font-size: 16px; }
         #status-message { font-size: 22px; font-weight: 900; text-align: center; color: #4a5568; height: 35px; margin-top: 10px; }
         
-        /* メインステージ (右手持ち・左傾きレイアウト: ポットは左上、コップは中央下) */
-        #stage { position: relative; width: 100%; height: 50vh; background: white; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; margin: 15px 0; }
-        #pot { position: absolute; top: 40px; left: 40px; width: 75px; height: 60px; background: #a0aec0; border-radius: 5px 5px 5px 20px; transform-origin: 20% 20%; transition: transform 0.05s linear; }
-        #pot::before { content: ''; position: absolute; left: -14px; top: 10px; width: 15px; height: 12px; background: #a0aec0; clip-path: polygon(100% 0, 0 100%, 100% 100%); }
-        #stream { position: absolute; top: 98px; left: 40px; width: 4px; height: 0; background: rgba(66, 153, 225, 0.7); z-index: 2; }
-        #glass-container { position: absolute; bottom: 40px; left: 140px; width: 110px; height: 150px; }
-        #glass { position: absolute; width: 100%; height: 100%; border: 4px solid #4a5568; border-top: none; border-radius: 0 0 12px 12px; overflow: hidden; }
-        #water { position: absolute; bottom: 0; left: -50px; width: 200px; height: 0%; background: #4299e1; transform-origin: 50% 100%; }
-        #target-line { position: absolute; bottom: 105px; left: -10px; width: 130px; height: 0; border-top: 2px dashed #e53935; z-index: 3; pointer-events: none; }
-        #foam { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: #edf2f7; transition: height 0.1s; }
-        #foam-cover { position: absolute; width: 100%; height: 100%; background: rgba(255,255,255,0.4); bottom: 100%; left: 0; display: none; }
+        /* メインステージ (位置関係を完全に修正) */
+        #stage { position: relative; width: 300px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); overflow: hidden; margin: 15px auto; }
         
-        /* 特大リセットボタン (右手親指の特等席：右下) */
-        #btn-reset {
-            position: absolute; bottom: 40px; right: 25px; width: 76px; height: 76px; border-radius: 50%;
-            background: #3182ce; color: white; border: none; font-size: 14px; font-weight: bold; cursor: pointer;
-            box-shadow: 0 6px 12px rgba(49,130,206,0.3); display: flex; align-items: center; justify-content: center; z-index: 10;
-        }
+        /* ポットを左上に配置。注ぎ口(before)を右側に向けて、左傾けで右へ流れる構造に */
+        #pot { position: absolute; top: 40px; left: 60px; width: 80px; height: 60px; background: #b0bec5; border-radius: 5px 5px 5px 20px; transform-origin: 20% 20%; transition: transform 0.1s linear; }
+        #pot::before { content: ''; position: absolute; right: -15px; top: 10px; width: 15px; height: 15px; background: #b0bec5; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+        
+        /* ストリームの位置をポットの注ぎ口(60+80=140px付近)に完全に一致させる */
+        #stream { position: absolute; top: 100px; left: 148px; width: 4px; height: 0; background: rgba(33, 150, 243, 0.7); z-index: 2; transition: height 0.1s linear; }
+        
+        /* コップを最初の使いやすいサイズと位置に固定 */
+        #glass { position: absolute; bottom: 50px; left: 100px; width: 100px; height: 140px; border: 4px solid #37474f; border-top: none; border-radius: 0 0 10px 10px; overflow: hidden; box-sizing: border-box; }
+        #water { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: #2196f3; transition: height 0.1s linear; }
+        #foam { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: #edf2f7; transition: height 0.1s linear; }
+        #target-line { position: absolute; bottom: 146px; left: 90px; width: 120px; height: 2px; border-top: 2px dashed #4caf50; z-index: 5; }
+        
+        /* 特大リセットボタン (右下) */
+        #btn-reset { position: absolute; bottom: 40px; right: 25px; width: 76px; height: 76px; border-radius: 50%; background: #3182ce; color: white; border: none; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 6px 12px rgba(49,130,206,0.3); z-index: 10; }
         #btn-reset:active { background: #2b6cb0; transform: scale(0.95); }
         
-        /* センサー起動・チュートリアルオーバーレイ */
+        /* オーバーレイ */
         .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26,32,44,0.95); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; color: white; text-align: center; }
         .overlay h2 { font-size: 20px; margin-bottom: 15px; color: #ebf8ff; }
         .overlay p { font-size: 14px; color: #e2e8f0; line-height: 1.6; margin-bottom: 25px; }
-        .overlay-btn { padding: 14px 30px; font-size: 16px; font-weight: bold; background: #3182ce; color: white; border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .overlay-btn { padding: 14px 30px; font-size: 16px; font-weight: bold; background: #3182ce; color: white; border: none; border-radius: 30px; cursor: pointer; }
         
-        /* デバッグ情報 */
         #debug-info { width: 100%; display: flex; justify-content: space-between; font-size: 11px; color: #a0aec0; padding: 0 5px; }
     </style>
 </head>
@@ -84,41 +80,41 @@
 
     <div id="title-screen" class="screen">
         <h1>LIQUID POURER</h1>
-        <div class="subtitle">究極の液体注ぎシミュレーター</div>
+        <div class="subtitle">液体注ぎシミュレーター</div>
         
         <div class="sensor-panel">
             <div class="sensor-panel-title">デバイスセンサー接続ステータス</div>
             <div class="sensor-grid">
                 <div class="sensor-item"><span id="dot-tilt" class="status-dot status-alt"></span>左傾きジャイロ</div>
                 <div class="sensor-item"><span id="dot-mic" class="status-dot status-alt"></span>マイク(フーフー)</div>
-                <div class="sensor-item"><span id="dot-touch" class="status-dot status-ready"></span>マルチタッチ(握力)</div>
+                <div class="sensor-item"><span id="dot-touch" class="status-dot status-ready"></span>マルチタッチ</div>
                 <div class="sensor-item"><span id="dot-vibe" class="status-dot status-lock"></span>ハプティクス振動</div>
             </div>
         </div>
 
         <div class="mode-list">
             <button class="mode-btn" onclick="selectMode('water')">
-                <div>💧 お水モード <div class="mode-desc">基本の物理水面。大胆に左に傾けよう！</div></div>
+                <div>💧 お水モード <div class="mode-desc">基本の液体。少しの傾きで注げます</div></div>
                 <span>➔</span>
             </button>
             <button class="mode-btn" onclick="selectMode('coffee')">
-                <div>☕ ネルドリップ珈琲 <div class="mode-desc">超繊細。少しずつポタポタ落とす職人技</div></div>
+                <div>☕ ネルドリップ珈琲 <div class="mode-desc">少しずつポタポタ落とす繊細なモード</div></div>
                 <span>➔</span>
             </button>
             <button class="mode-btn" onclick="selectMode('beer')">
-                <div>🍺 樽生ビール黄金比 <div class="mode-desc">勢いよく注ぎ、後半に起こして「泡」を乗せる</div></div>
+                <div>🍺 樽生ビール黄金比 <div class="mode-desc">注いだあとに垂直に戻して「泡」を乗せる</div></div>
                 <span>➔</span>
             </button>
             <button class="mode-btn" onclick="selectMode('honey')">
-                <div>🍯 トロ〜りハチミツ <div class="mode-desc">高粘度。大きく傾けてワンテンポ遅れて流れる</div></div>
+                <div>🍯 トロ〜りハチミツ <div class="mode-desc">高粘度。戻してもすぐには止まらない</div></div>
                 <span>➔</span>
             </button>
             <button class="mode-btn" onclick="selectMode('blind')">
-                <div>🙈 音感目隠しチャレンジ <div class="mode-desc">コップが隠れる！音のピッチ変化だけで狙え</div></div>
+                <div>🙈 音感目隠しチャレンジ <div class="mode-desc">注ぎだすと見えない！音の高さだけで狙え</div></div>
                 <span>➔</span>
             </button>
             <button class="mode-btn" onclick="selectMode('soup')">
-                <div>🍜 アツアツスープ <div class="mode-desc">注いだ後にマイクへ「フーフー」して冷ませ</div></div>
+                <div>🍜 アツアツスープ <div class="mode-desc">注いだ後にマイクへ「フーフー」して冷ます</div></div>
                 <span>➔</span>
             </button>
         </div>
@@ -136,21 +132,17 @@
         <div id="stage">
             <div id="pot"></div>
             <div id="stream"></div>
-            <div id="glass-container">
-                <div id="target-line"></div>
-                <div id="glass">
-                    <div id="water">
-                        <div id="foam-cover"></div>
-                    </div>
-                    <div id="foam"></div>
-                </div>
+            <div id="target-line"></div>
+            <div id="glass">
+                <div id="water"></div>
+                <div id="foam"></div>
             </div>
         </div>
         
         <div id="debug-info">
-            <span id="txt-tilt">傾き: 0° (要求: 0°)</span>
-            <span id="txt-volume">マイク: 0%</span>
-            <span id="txt-amount">量: 0.0%</span>
+            <span id="txt-tilt">傾き: 0°</span>
+            <span id="txt-volume">マイク: 0</span>
+            <span id="txt-amount">量: 0%</span>
         </div>
         
         <button id="btn-reset" onclick="resetGame()">もう一回</button>
@@ -158,18 +150,17 @@
 
     <div id="overlay-permission" class="overlay">
         <h2>センサーの接続リクエスト</h2>
-        <p>本ゲームはスマートフォンの「傾きセンサー」を使用します。右手に持ち、左へ大胆に傾けて遊ぶためのキャリブレーションを行います。</p>
+        <p>本ゲームはスマートフォンの「傾きセンサー」を使用します。左へ少し傾けて遊ぶための調整を行います。</p>
         <button class="overlay-btn" onclick="requestSensors()">センサーを起動して開始</button>
     </div>
 
     <div id="overlay-tutorial" class="overlay hidden">
         <h2 id="tut-title">遊び方ガイド</h2>
-        <p id="tut-text">スマホを左へグッと傾けると、液体がチャプチャプ傾き、フチを超えると注がれます。赤い点線ぴったりを狙ってください！</p>
+        <p id="tut-text">スマホを左へ少し傾けると注がれます。緑色の点線ぴったりを狙ってください！</p>
         <button class="overlay-btn" onclick="closeTutorial()">了解！</button>
     </div>
 
 <script>
-    // --- グローバル状態管理 ---
     let currentMode = 'water';
     let isSensorActive = false;
     let currentGamma = 0;
@@ -185,74 +176,49 @@
     let audioAnalyser = null;
     let micDataArray = [];
 
-    // モード毎のパラメータ設定
     const modeConfig = {
-        water: { name: "お水モード", target: 70, color: "#4299e1", startTilt: -30, speed: 0.15, viscosity: 1 },
-        coffee: { name: "ネルドリップ珈琲", target: 55, color: "#5c4033", startTilt: -20, speed: 0.04, viscosity: 0.5 },
-        beer: { name: "樽生ビール黄金比", target: 70, color: "#ecc94b", startTilt: -35, speed: 0.2, viscosity: 1 },
-        honey: { name: "トロ〜りハチミツ", target: 45, color: "#dd6b20", startTilt: -45, speed: 0.05, viscosity: 3 }, // 粘度高＝遅れて出る
-        blind: { name: "音感目隠しチャレンジ", target: 65, color: "#4299e1", startTilt: -30, speed: 0.15, viscosity: 1 },
-        soup: { name: "アツアツスープ", target: 60, color: "#ed8936", startTilt: -25, speed: 0.12, viscosity: 1 }
+        water: { name: "お水モード", target: 70, color: "#2196f3", startTilt: -12, speed: 0.25, viscosity: 1 },
+        coffee: { name: "ネルドリップ珈琲", target: 55, color: "#5c4033", startTilt: -10, speed: 0.08, viscosity: 0.5 },
+        beer: { name: "樽生ビール黄金比", target: 70, color: "#ecc94b", startTilt: -12, speed: 0.3, viscosity: 1 },
+        honey: { name: "トロ〜りハチミツ", target: 45, color: "#dd6b20", startTilt: -15, speed: 0.1, viscosity: 3 },
+        blind: { name: "音感目隠しチャレンジ", target: 65, color: "#2196f3", startTilt: -12, speed: 0.25, viscosity: 1 },
+        soup: { name: "アツアツスープ", target: 60, color: "#ed8936", startTilt: -12, speed: 0.2, viscosity: 1 }
     };
 
-    // --- OS・機能の事前自動判別 ---
     window.addEventListener('DOMContentLoaded', () => {
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         if (isIOS) {
-            document.getElementById('dot-vibe').className = "status-dot status-lock"; // iOSのWebブラウザは振動不可
+            document.getElementById('dot-vibe').className = "status-dot status-lock";
         } else if (navigator.vibrate) {
             document.getElementById('dot-vibe').className = "status-dot status-ready";
         }
     });
 
-    // --- センサー・オーディオの有効化リクエスト ---
     async function requestSensors() {
-        // 1. 傾きセンサーの許可 (iOS対応)
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
             try {
                 const state = await DeviceOrientationEvent.requestPermission();
-                if (state === 'granted') {
-                    initTiltSensor();
-                } else {
-                    document.getElementById('dot-tilt').className = "status-dot status-lock";
-                }
-            } catch (e) {
-                console.error(e);
-            }
-        } else {
-            initTiltSensor(); // AndroidやPC
-        }
+                if (state === 'granted') initTiltSensor();
+            } catch (e) { console.error(e); }
+        } else { initTiltSensor(); }
 
-        // 2. 音響合成（Web Audio API）の初期化
-        try {
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        } catch(e) {
-            console.error("AudioContext非対応");
-        }
+        try { audioContext = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
 
-        // 3. マイク(息吹きかけ)の許可
         try {
             micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
             if (micStream) {
                 document.getElementById('dot-mic').className = "status-dot status-ready";
                 initAudioAnalyser();
             }
-        } catch (e) {
-            // 拒否された場合は代替動作（画面タップ等）にするためALT(黄)点灯
-            document.getElementById('dot-mic').className = "status-dot status-alt";
-        }
+        } catch (e) { document.getElementById('dot-mic').className = "status-dot status-alt"; }
 
         document.getElementById('overlay-permission').classList.add('hidden');
         isSensorActive = true;
-        
-        // メインループ開始
-        setInterval(gameLoop, 30);
+        setInterval(gameLoop, 40);
     }
 
     function initTiltSensor() {
-        window.addEventListener('deviceorientation', (e) => {
-            currentGamma = e.gamma || 0; // 左右の傾き (-90 〜 90)
-        });
+        window.addEventListener('deviceorientation', (e) => { currentGamma = e.gamma || 0; });
         document.getElementById('dot-tilt').className = "status-dot status-ready";
     }
 
@@ -265,14 +231,13 @@
         micDataArray = new Uint8Array(audioAnalyser.frequencyBinCount);
     }
 
-    // シンセサイザー音（水音・ピッチ変化の擬似再現）
     function startWaterSound() {
         if (!audioContext || oscillator) return;
         oscillator = audioContext.createOscillator();
         gainNode = audioContext.createGain();
         oscillator.type = 'sine';
-        oscillator.frequency.value = 150; // 初期低音
-        gainNode.gain.value = 0.1;
+        oscillator.frequency.value = 180;
+        gainNode.gain.value = 0.08;
         oscillator.connect(gainNode);
         gainNode.connect(audioContext.destination);
         oscillator.start();
@@ -280,8 +245,7 @@
 
     function updateWaterSoundPitch(amount) {
         if (!oscillator) return;
-        // 水が溜まるにつれて周波数を150Hzから600Hzに上げる（ピッチ高低変化）
-        oscillator.frequency.setValueAtTime(150 + (amount * 4.5), audioContext.currentTime);
+        oscillator.frequency.setValueAtTime(180 + (amount * 4), audioContext.currentTime);
     }
 
     function stopWaterSound() {
@@ -296,17 +260,15 @@
         let osc = audioContext.createOscillator();
         let g = audioContext.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
-        osc.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
-        osc.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2); // G5
-        osc.frequency.setValueAtTime(1046.50, audioContext.currentTime + 0.3); // C6
-        g.gain.setValueAtTime(0.15, audioContext.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.6);
+        osc.frequency.setValueAtTime(523.25, audioContext.currentTime);
+        osc.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1);
+        osc.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2);
+        g.gain.setValueAtTime(0.1, audioContext.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
         osc.connect(g); g.connect(audioContext.destination);
-        osc.start(); osc.stop(audioContext.currentTime + 0.6);
+        osc.start(); osc.stop(audioContext.currentTime + 0.5);
     }
 
-    // --- モード選択 ＆ 画面切り替え ---
     function selectMode(mode) {
         currentMode = mode;
         const config = modeConfig[mode];
@@ -315,23 +277,9 @@
         document.getElementById('game-screen').classList.remove('hidden');
         document.getElementById('game-title').innerText = config.name;
         
-        // レイアウト設定の初期化
         document.getElementById('water').style.backgroundColor = config.color;
-        document.getElementById('target-line').style.bottom = `${35 + config.target}px`; // コップ底面基準
+        document.getElementById('target-line').style.bottom = `${50 + (config.target * 1.4)}px`; // 140px高基準の比率
         
-        // 特殊モード固有の初期表示
-        if (mode === 'blind') {
-            document.getElementById('glass').style.borderColor = "#4a5568";
-        } else {
-            document.getElementById('glass').style.borderColor = "#4a5568";
-        }
-
-        if(mode === 'beer') {
-            document.getElementById('foam-cover').style.display = 'block';
-        } else {
-            document.getElementById('foam-cover').style.display = 'none';
-        }
-
         resetGame();
         showTutorial();
     }
@@ -348,14 +296,14 @@
         const text = document.getElementById('tut-text');
         overlay.classList.remove('hidden');
 
-        title.innerText = modeConfig[currentMode].name + " の遊び方";
+        title.innerText = modeConfig[currentMode].name;
         switch(currentMode) {
-            case 'water': text.innerText = "右手で持ち、左へ大胆に（30度以上）傾けると、水面が傾いて注がれます。緑色のぴったりライン（点線）でピタッと止めて手首を戻してください！"; break;
-            case 'coffee': text.innerText = "珈琲の細口ケトルです。傾きをマイナス20度前後に保つと、ポタポタと少しずつ繊細に注がれます。深く傾けすぎると失敗します！"; break;
-            case 'beer': text.innerText = "まずは45度以上深く傾けて勢いよく液体を70%まで注ぎます。その後、スマホを垂直（0度）に戻すと、戻した時間に応じてクリーミーな「泡」が乗ります！泡を含めて100%の満タンを目指せ！"; break;
-            case 'honey': text.innerText = "ハチミツはドロッとしているため、左へ深く（45度以上）傾けてから、実際に流れ出すまでに少し時間がかかります。戻すときもゆっくり止まるので、予測して手首を戻しましょう。"; break;
-            case 'blind': text.innerText = "【超難関】注ぎ始めると、コップの液体が見えなくなります！耳に響く「水音のピッチ（高低）の変化」と、手首の感覚だけを頼りにぴったりラインを狙ってください！"; break;
-            case 'soup': text.innerText = "スープをぴったり注いだ後、まだクリアになりません！スープがアツアツなので、スマホの下部（マイク）に向かって「フーフー！」と息を強く吹きかけて冷ましてください。"; break;
+            case 'water': text.innerText = "スマホを左へ少し傾けると、お水が注がれます。緑色のぴったりラインでピタッと止めて手首を垂直に戻してください！"; break;
+            case 'coffee': text.innerText = "少しの傾きをキープすると、ポタポタと珈琲が落ちます。深く傾けすぎるとドバッと出てしまうので注意！"; break;
+            case 'beer': text.innerText = "少し傾けて液体を70%まで注いだ後、スマホを垂直（0度）に戻すと、戻した時間に応じて「白い泡」が乗ります！泡を含めて100%を狙え！"; break;
+            case 'honey': text.innerText = "ハチミツはドロッとしているため、傾けてから流れ出すまでに少し時間がかかります。予測して早めに手首を戻しましょう。"; break;
+            case 'blind': text.innerText = "【難関】注ぎ始めるとコップの中身が見えなくなります！耳に響く「水音のピッチ（高低）の変化」だけを頼りにぴったりラインを狙え！"; break;
+            case 'soup': text.innerText = "スープを注いだ後、画面の下部（マイク）に向かって「フーフー！」と息を強く吹きかけて冷ますとクリアになります！"; break;
         }
     }
 
@@ -373,31 +321,24 @@
         stopWaterSound();
         
         document.getElementById('water').style.height = `0%`;
-        document.getElementById('water').style.transform = `rotate(0deg)`;
         document.getElementById('foam').style.height = `0%`;
+        document.getElementById('water').style.opacity = "1";
         document.getElementById('status-message').innerText = "スマホを左に傾けてね";
         document.getElementById('status-message').style.color = "#4a5568";
-        
-        if (currentMode === 'blind') {
-            document.getElementById('water').style.opacity = "1";
-        }
     }
 
-    // --- メインゲームロジックループ (1秒間に約33回実行) ---
-    let delayedTilt = 0; // ハチミツ用の遅延傾き値
+    let delayedTilt = 0;
 
     function gameLoop() {
         if (!isSensorActive || isCompleted) return;
 
         const config = modeConfig[currentMode];
-        // 左に傾けるので、gammaのマイナス値を基準にする (左傾け＝マイナス)
-        let tilt = currentGamma; 
+        // 左に傾ける（gammaがマイナス値になる）ので、符号を反転してプラスとして扱いやすくする
+        let tilt = -currentGamma; 
         
-        // デバッグテキスト更新
-        document.getElementById('txt-tilt').innerText = `傾き: ${Math.round(tilt)}° (開始条件: ${config.startTilt}° )`;
-        document.getElementById('txt-amount').innerText = `量: ${(waterAmount + beerFoamAmount).toFixed(1)}%`;
+        document.getElementById('txt-tilt').innerText = `傾き: ${Math.round(currentGamma)}° (判定: ${Math.round(config.startTilt)}°)`;
+        document.getElementById('txt-amount').innerText = `量: ${Math.round(waterAmount + beerFoamAmount)}%`;
 
-        // マイクの音量（息の吹きかけ）計測
         let volume = 0;
         if (audioAnalyser) {
             audioAnalyser.getByteFrequencyData(micDataArray);
@@ -407,81 +348,69 @@
         }
         document.getElementById('txt-volume').innerText = `マイク: ${Math.round(volume)}`;
 
-        // 1. ポットのグラフィック傾き（最大60度まで）
-        let visualTilt = Math.min(Math.max(-tilt, -60), 60);
-        document.getElementById('pot').style.transform = `rotate(${-visualTilt}deg)`;
+        // ポットのビジュアル傾き連動
+        let visualTilt = Math.min(Math.max(currentGamma, -30), 30);
+        document.getElementById('pot').style.transform = `rotate(${visualTilt}deg)`;
 
-        // 2. コップの中の水面の物理傾き（チャプチャプ感の再現）
-        let waterRot = Math.min(Math.max(tilt, -30), 30);
-        document.getElementById('water').style.transform = `rotate(${waterRot}deg)`;
-
-        // 3. 粘度（ハチミツ用）の遅延処理
-        delayedTilt += (tilt - delayedTilt) / (config.viscosity * 4);
-
-        // 4. 注がれる判定条件
+        // ハチミツ用の遅延処理
+        delayedTilt += (tilt - delayedTilt) / (config.viscosity * 2);
         let checkTilt = (currentMode === 'honey') ? delayedTilt : tilt;
+
         isPouring = false;
 
+        // 【角度調整】以前のように、少し（設定角度：約12°以上）傾斜をつけるだけで注がれる仕様
         if (currentMode === 'coffee') {
-            // コーヒーは特定の絶妙な傾きでのみポタポタ出る
-            if (checkTilt < -15 && checkTilt > -35) {
+            if (checkTilt > 8 && checkTilt < 22) {
                 isPouring = true;
-            } else if (checkTilt <= -35) {
-                document.getElementById('status-message').innerText = "傾けすぎ！ドバッと出ちゃった！";
-                document.getElementById('status-message').style.color = "#e53935";
-                waterAmount = Math.min(waterAmount + 1.5, 120);
+            } else if (checkTilt >= 22) {
+                document.getElementById('status-message').innerText = "傾けすぎ！";
+                waterAmount = Math.min(waterAmount + 1.2, 120);
             }
         } else {
-            // 通常モード：設定角度より深く左に傾けたら注がれる
-            if (checkTilt < config.startTilt) {
+            if (checkTilt > Math.abs(config.startTilt)) {
                 isPouring = true;
             }
         }
 
-        // 5. 注水処理と音響効果
+        // 注水処理
         if (isPouring && waterAmount < 100) {
             startWaterSound();
-            
-            // 傾きが深いほど勢いよく出る
-            let flowMultiplier = Math.abs(checkTilt - config.startTilt) * 0.03;
-            if (currentMode === 'coffee') flowMultiplier = 0.3; // コーヒーは一定
+            let flowMultiplier = (checkTilt - Math.abs(config.startTilt)) * 0.1 + 0.5;
+            if (currentMode === 'coffee') flowMultiplier = 0.4;
 
             waterAmount = Math.min(waterAmount + (config.speed * flowMultiplier), 120);
             document.getElementById('water').style.height = `${waterAmount}%`;
             
             updateWaterSoundPitch(waterAmount + beerFoamAmount);
-            document.getElementById('stream').style.height = "270px"; // ストリームをコップまで伸ばす
+            document.getElementById('stream').style.height = `${360 - (waterAmount * 1.4)}px`; // コップの水面にジャストフィット
 
-            // 目隠しモードなら注ぎ始めたら水を透明にする
             if (currentMode === 'blind' && waterAmount > 5) {
-                document.getElementById('water').style.opacity = "0.05"; // 微かに見える程度に隠す
+                document.getElementById('water').style.opacity = "0.0"; // 完全に非表示にして音だけに
             }
         } else {
             stopWaterSound();
             document.getElementById('stream').style.height = "0px";
 
-            // ビールモードの特殊ルール：起こしたときに「泡」が生成される
+            // ビールの泡
             if (currentMode === 'beer' && !isPouring && waterAmount > 0 && (waterAmount + beerFoamAmount) < 100) {
-                if (Math.abs(tilt) < 10) { // スマホがほぼ垂直
-                    beerFoamAmount = Math.min(beerFoamAmount + 0.4, 30); // 最大30%まで泡
+                if (Math.abs(currentGamma) < 5) {
+                    beerFoamAmount = Math.min(beerFoamAmount + 0.5, 30);
                     document.getElementById('foam').style.bottom = `${waterAmount}%`;
                     document.getElementById('foam').style.height = `${beerFoamAmount}%`;
                 }
             }
         }
 
-        // 6. 合格・失敗の判定トリガー（手首を垂直＝0度付近に戻したら確定）
+        // 判定トリガー（手首を垂直、0度付近に戻したら確定）
         let totalAmount = waterAmount + beerFoamAmount;
-        if (totalAmount > 0 && !isPouring && Math.abs(tilt) < 8) {
+        if (totalAmount > 0 && !isPouring && Math.abs(currentGamma) < 5) {
             
-            // アツアツスープモード専用：まずフーフーさせる
             if (currentMode === 'soup' && !isCooled) {
                 if (totalAmount > 105) {
                     endGame(false, "あふれて大火傷… 💧");
-                } else if (volume > 25) { // 強い息を検知
+                } else if (volume > 15) {
                     isCooled = true;
-                    document.getElementById('status-message').innerText = "フーフー… ちょうどいい温度になった！";
-                    // 息で冷ました後に最終判定へ
+                    document.getElementById('status-message').innerText = "フーフー成功！冷めました！";
                 } else {
                     document.getElementById('status-message').innerText = "アツアツ！マイクに息をフーフーして！";
                     document.getElementById('status-message').style.color = "#dd6b20";
@@ -489,18 +418,16 @@
                 }
             }
 
-            // 最終スコア判定
-            let target = (currentMode === 'beer') ? 100 : config.target; // ビールは泡合わせて100%が目標
+            let target = (currentMode === 'beer') ? 100 : config.target;
             let diff = Math.abs(totalAmount - target);
 
-            if (diff <= 2.5) {
-                endGame(true, "ピッタリ！極上の神業職人！ ✨");
-                if (navigator.vibrate) navigator.vibrate([150, 50, 150]);
+            if (diff <= 3) {
+                endGame(true, "ピッタリ！気持ちいい！ ✨");
+                if (navigator.vibrate) navigator.vibrate([100]);
             } else if (totalAmount > target + 3) {
                 endGame(false, "あふれちゃった… 💧");
-                if (navigator.vibrate) navigator.vibrate([400]);
             } else if (totalAmount < target - 3 && totalAmount > 10) {
-                endGame(false, "ちょっと物足りないかも…？ 🍺");
+                endGame(false, "もう少し！");
             }
         }
     }
@@ -509,8 +436,6 @@
         isCompleted = true;
         stopWaterSound();
         document.getElementById('stream').style.height = "0px";
-        
-        // 目隠し解除
         document.getElementById('water').style.opacity = "1";
         
         const msgEl = document.getElementById('status-message');
